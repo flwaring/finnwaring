@@ -17,9 +17,10 @@ export type Frame = {
 
 export type Project = {
   key: string;
+  category: string;
   title: string;
   detail: string;
-  count: number;
+  sequence: number[];
 };
 
 type WorkData = {
@@ -66,22 +67,16 @@ export const frames: Frame[] = projectData.flatMap((project) =>
   })),
 );
 
-export const projects: Record<string, Project> = Object.fromEntries(
-  projectData.map(({ key, title, detail, frames: { length } }) => [
-    key,
-    { key, title, detail, count: length },
-  ]),
-);
+export const projects: Project[] = projectData.map(({ key, category, title, detail }) => ({
+  key,
+  category,
+  title,
+  detail,
+  sequence: frames.flatMap((frame, position) => (frame.project === key ? [position] : [])),
+}));
 
 export const frontSequence = front.map((slug) =>
   frames.findIndex((frame) => frame.slug === slug),
 );
-
-export const archiveSequence = frames.map((_, position) => position);
-
-export const sequenceFor = (category: string | null) =>
-  category === null
-    ? archiveSequence
-    : archiveSequence.filter((position) => frames[position].category === category);
 
 export const describe = ({ title, detail }: Frame) => [title, detail].filter(Boolean).join(", ");

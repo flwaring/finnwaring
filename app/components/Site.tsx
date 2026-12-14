@@ -8,7 +8,7 @@ import { cursorId, moveLabel } from "./cursorLabel";
 import { Wordmark } from "./Wordmark";
 
 type SiteProps = {
-  view: "stage" | "grid" | "text";
+  view: "stage" | "list" | "text";
   page?: "/" | "/archive" | "/about";
   aside: ReactNode;
   children: ReactNode;

@@ -109,24 +109,28 @@ export function Stage({ sequence, index, onChange }: StageProps) {
           </span>
         </figcaption>
       </figure>
-      <button
-        ref={previousButton}
-        type="button"
-        className="stage-hit stage-hit-prev"
-        aria-label="Previous photograph"
-        onPointerEnter={(event) => showLabel("Prev", event)}
-        onPointerLeave={hideLabel}
-        onClick={(event) => go(stepFromSwipe(-1, event.clientX))}
-      />
-      <button
-        ref={nextButton}
-        type="button"
-        className="stage-hit stage-hit-next"
-        aria-label="Next photograph"
-        onPointerEnter={(event) => showLabel("Next", event)}
-        onPointerLeave={hideLabel}
-        onClick={(event) => go(stepFromSwipe(1, event.clientX))}
-      />
+      {sequence.length > 1 && (
+        <>
+          <button
+            ref={previousButton}
+            type="button"
+            className="stage-hit stage-hit-prev"
+            aria-label="Previous photograph"
+            onPointerEnter={(event) => showLabel("Prev", event)}
+            onPointerLeave={hideLabel}
+            onClick={(event) => go(stepFromSwipe(-1, event.clientX))}
+          />
+          <button
+            ref={nextButton}
+            type="button"
+            className="stage-hit stage-hit-next"
+            aria-label="Next photograph"
+            onPointerEnter={(event) => showLabel("Next", event)}
+            onPointerLeave={hideLabel}
+            onClick={(event) => go(stepFromSwipe(1, event.clientX))}
+          />
+        </>
+      )}
     </section>
   );
 }

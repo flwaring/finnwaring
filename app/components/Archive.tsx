@@ -1,17 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { useMountEffect } from "../hooks/useMountEffect";
-import {
-  archiveSequence,
-  categories,
-  describe,
-  frames,
-  photoUrl,
-  projects,
-  sequenceFor,
-} from "../work";
+import { categories, frames, photoSrcSet, photoUrl, projects, type Project } from "../work";
 import { hideLabel, showLabel } from "./cursorLabel";
 import { Site } from "./Site";
 import { Stage } from "./Stage";
@@ -23,6 +15,14 @@ const photoPath = (place: number) => `${archivePath}#${frames[place].slug}`;
 const placeFromHash = () =>
   frames.findIndex(({ slug }) => slug === window.location.hash.slice(1));
 
+const projectOf = (place: number) =>
+  projects.find(({ key }) => key === frames[place].project) ?? projects[0];
+
+const rowId = ({ key }: Project) => `project-${key}`;
+
+const opensElsewhere = ({ metaKey, ctrlKey, shiftKey, altKey }: ReactMouseEvent) =>
+  metaKey || ctrlKey || shiftKey || altKey;
+
 function transition(update: () => void) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!document.startViewTransition || reduced) update();
@@ -31,16 +31,29 @@ function transition(update: () => void) {
 
 export function Archive() {
   const [openPhoto, setOpenPhoto] = useState<number | null>(null);
-  const [lastPhoto, setLastPhoto] = useState<number | null>(null);
-  const [category, setCategory] = useState<string | null>(null);
+  const [previewPhoto, setPreviewPhoto] = useState(projects[0].sequence[0]);
   const [focusedProject, setFocusedProject] = useState<string | null>(null);
+  const previewsRequested = useRef(false);
 
-  const visible = sequenceFor(category);
+  const preview = frames[previewPhoto];
+
+  const requestPreviews = () => {
+    if (previewsRequested.current) return;
+    previewsRequested.current = true;
+    projects.forEach(({ sequence }) => {
+      new Image().src = photoUrl(frames[sequence[0]].slug, "-640");
+    });
+  };
+
+  const focusProject = ({ key, sequence }: Project) => {
+    setFocusedProject(key);
+    if (projectOf(previewPhoto).key !== key) setPreviewPhoto(sequence[0]);
+  };
 
   const showPhoto = (place: number) => {
     hideLabel();
     flushSync(() => {
-      setLastPhoto(place);
+      setPreviewPhoto(place);
       setFocusedProject(null);
     });
     transition(() => {
@@ -49,31 +62,31 @@ export function Archive() {
     });
   };
 
-  const showGrid = () => {
+  const showList = () => {
     const slug = document.querySelector<HTMLElement>(".stage-image")?.dataset.slug;
+    const place = frames.findIndex((frame) => frame.slug === slug);
     transition(() => {
       flushSync(() => setOpenPhoto(null));
-      document.getElementById(`photo-${slug}`)?.scrollIntoView({
-        block: "center",
-        behavior: "instant",
-      });
+      document
+        .getElementById(rowId(projectOf(place)))
+        ?.scrollIntoView({ block: "center", behavior: "instant" });
     });
   };
 
-  const openFromGrid = (place: number) => {
+  const openProject = (place: number) => {
     window.history.pushState(null, "", photoPath(place));
     showPhoto(place);
   };
 
   const stepTo = (place: number) => {
     window.history.replaceState(null, "", photoPath(place));
-    setLastPhoto(place);
+    setPreviewPhoto(place);
     setOpenPhoto(place);
   };
 
-  const backToGrid = () => {
+  const backToList = () => {
     window.history.pushState(null, "", archivePath);
-    showGrid();
+    showList();
   };
 
   const startAgain = () => {
@@ -81,18 +94,8 @@ export function Archive() {
     hideLabel();
     flushSync(() => {
       setOpenPhoto(null);
-      setLastPhoto(null);
-      setCategory(null);
+      setPreviewPhoto(projects[0].sequence[0]);
       setFocusedProject(null);
-    });
-    window.scrollTo({ top: 0, behavior: "instant" });
-  };
-
-  const toggleCategory = (key: string) => {
-    flushSync(() => {
-      setFocusedProject(null);
-      setLastPhoto(null);
-      setCategory(key === category ? null : key);
     });
     window.scrollTo({ top: 0, behavior: "instant" });
   };
@@ -101,121 +104,115 @@ export function Archive() {
     const followAddress = () => {
       const place = placeFromHash();
       if (place >= 0) showPhoto(place);
-      else if (document.querySelector(".stage-image")) showGrid();
+      else if (document.querySelector(".stage-image")) showList();
     };
     const linkedPhoto = placeFromHash();
     if (linkedPhoto >= 0) {
-      setLastPhoto(linkedPhoto);
+      setPreviewPhoto(linkedPhoto);
       setOpenPhoto(linkedPhoto);
     }
     window.addEventListener("popstate", followAddress);
     return () => window.removeEventListener("popstate", followAddress);
   });
 
-  const aside = (
-    <div className="bar-filter" role="group" aria-label="Show category">
-      {openPhoto === null ? (
-        categories.map(({ key, title }) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === category}
-            onClick={() => toggleCategory(key)}
-          >
-            {title}
+  if (openPhoto !== null) {
+    const { key, sequence } = projectOf(openPhoto);
+    return (
+      <Site
+        view="stage"
+        page="/archive"
+        onArchive={startAgain}
+        aside={
+          <button type="button" className="bar-back" onClick={backToList}>
+            Back to archive
           </button>
-        ))
-      ) : (
-        <button type="button" onClick={backToGrid}>
-          Back to archive
-        </button>
-      )}
-    </div>
-  );
+        }
+      >
+        <h1 className="visually-hidden">Archive, photographs by Finn Waring</h1>
+        <Stage key={key} sequence={sequence} index={openPhoto} onChange={stepTo} />
+      </Site>
+    );
+  }
 
   return (
     <Site
-      view={openPhoto === null ? "grid" : "stage"}
+      view="list"
       page="/archive"
-      aside={aside}
       onArchive={startAgain}
+      aside={<p className="bar-role">Photographer, London</p>}
     >
       <h1 className="visually-hidden">Archive, photographs by Finn Waring</h1>
-      {openPhoto !== null ? (
-        <Stage
-          sequence={visible.includes(openPhoto) ? visible : archiveSequence}
-          index={openPhoto}
-          onChange={stepTo}
-        />
-      ) : (
-        <ul
-          className="thumbs-grid"
-          onPointerLeave={() => setFocusedProject(null)}
-          onPointerOver={(event) => {
-            if (event.target === event.currentTarget) setFocusedProject(null);
+      <div className="index">
+        <div
+          className="index-list"
+          onPointerEnter={(event) => {
+            if (event.pointerType === "mouse") requestPreviews();
           }}
+          onPointerLeave={() => setFocusedProject(null)}
         >
-          {visible.map((place, order) => {
-            const photo = frames[place];
-            const previous = frames[place - 1];
-            const project = projects[photo.project];
-            const section = categories.find(({ key }) => key === photo.category);
-            const opensCategory = previous?.category !== photo.category;
-            const opensProject =
-              previous?.project !== photo.project && project.title !== section?.title;
-            const dimmed = focusedProject !== null && focusedProject !== photo.project;
-            return [
-              opensCategory && (
-                <li key={photo.category} className="thumbs-category">
-                  <h2>{section?.title}</h2>
-                </li>
-              ),
-              opensProject && (
-                <li
-                  key={project.key}
-                  className="thumbs-title"
-                  data-dimmed={dimmed || undefined}
-                  onPointerEnter={() => setFocusedProject(project.key)}
-                >
-                  <h3>{project.title}</h3>
-                  <span className="thumbs-count">
-                    {project.count} {project.count === 1 ? "image" : "images"}
-                  </span>
-                  {project.detail && <p>{project.detail}</p>}
-                </li>
-              ),
-              <li
-                key={photo.slug}
-                id={`photo-${photo.slug}`}
-                className="thumbs-cell"
-                data-dimmed={dimmed || undefined}
-              >
-                <button
-                  type="button"
-                  className="thumb"
-                  aria-label={`Open ${describe(photo)}`}
-                  onPointerEnter={(event) => {
-                    setFocusedProject(photo.project);
-                    showLabel("View", event);
-                  }}
-                  onPointerLeave={hideLabel}
-                  onClick={() => openFromGrid(place)}
-                >
-                  <img
-                    src={photoUrl(photo.slug, "-640")}
-                    width={photo.width}
-                    height={photo.height}
-                    alt=""
-                    loading={order < 12 || place === lastPhoto ? "eager" : "lazy"}
-                    decoding="async"
-                    style={place === lastPhoto ? { viewTransitionName: "frame" } : undefined}
-                  />
-                </button>
-              </li>,
-            ];
+          {categories.map((category) => {
+            const entries = projects.filter((project) => project.category === category.key);
+            const namesItself = entries.length === 1 && entries[0].title === category.title;
+            return (
+              <section key={category.key} className="index-category">
+                <h2 className={namesItself ? "visually-hidden" : undefined}>{category.title}</h2>
+                <ul>
+                  {entries.map((project) => (
+                    <li key={project.key} id={rowId(project)}>
+                      <a
+                        href={photoPath(project.sequence[0])}
+                        className="index-project"
+                        data-dimmed={
+                          (focusedProject !== null && focusedProject !== project.key) || undefined
+                        }
+                        onPointerEnter={(event) => {
+                          if (event.pointerType === "mouse") focusProject(project);
+                        }}
+                        onFocus={() => focusProject(project)}
+                        onBlur={() => setFocusedProject(null)}
+                        onClick={(event) => {
+                          if (opensElsewhere(event)) return;
+                          event.preventDefault();
+                          openProject(project.sequence[0]);
+                        }}
+                      >
+                        <span className="index-title">{project.title}</span>
+                        <span>{project.detail}</span>
+                        <span className="index-count">
+                          {project.sequence.length}
+                          <span className="visually-hidden">
+                            {project.sequence.length === 1 ? " photograph" : " photographs"}
+                          </span>
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
           })}
-        </ul>
-      )}
+        </div>
+        <div className="index-preview" aria-hidden="true">
+          <img
+            key={preview.slug}
+            src={photoUrl(preview.slug, "-640")}
+            srcSet={photoSrcSet(preview)}
+            sizes="38vw"
+            width={preview.width}
+            height={preview.height}
+            alt=""
+            loading="lazy"
+            onPointerEnter={(event) => showLabel("View", event)}
+            onPointerLeave={hideLabel}
+            onClick={() => openProject(previewPhoto)}
+            style={{
+              aspectRatio: `${preview.width} / ${preview.height}`,
+              viewTransitionName: "frame",
+              backgroundImage: `url("${photoUrl(preview.slug, "-640")}")`,
+            }}
+          />
+        </div>
+      </div>
     </Site>
   );
 }
