@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
 :root {
   --paper: #fafafa;
   --ink: #1b1b1b;
@@ -11,7 +19,14 @@
   --ease-lift: cubic-bezier(0.76, 0, 0.18, 1);
   --ui: 12px;
   --bar: 62px;
+  --screen: 100vh;
   color-scheme: light;
+}
+
+@supports (height: 100svh) {
+  :root {
+    --screen: 100svh;
+  }
 }
 
 html {
@@ -69,13 +84,13 @@ button:focus-visible {
 .site {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  height: 100svh;
+  height: var(--screen);
 }
 
 .site[data-view="list"],
 .site[data-view="text"] {
   height: auto;
-  min-height: 100svh;
+  min-height: var(--screen);
 }
 
 .bar {
@@ -185,7 +200,13 @@ button:focus-visible {
 .stage-frame {
   --caption: 64px;
   margin: 0;
-  width: min(100cqw, (100cqh - var(--caption)) * (var(--ar)));
+  width: min(100%, (var(--screen) - 240px) * (var(--ar)));
+}
+
+@supports (width: 1cqw) {
+  .stage-frame {
+    width: min(100cqw, (100cqh - var(--caption)) * (var(--ar)));
+  }
 }
 
 .stage-image {
@@ -300,7 +321,7 @@ button:focus-visible {
   top: 0;
   display: grid;
   place-items: center;
-  height: 100svh;
+  height: var(--screen);
   margin-top: calc(var(--bar) * -1);
   padding-block: var(--bar);
   box-sizing: border-box;
@@ -309,7 +330,7 @@ button:focus-visible {
 .index-preview img {
   display: block;
   max-width: 100%;
-  max-height: calc(100svh - var(--bar) * 2);
+  max-height: calc(var(--screen) - var(--bar) * 2);
   width: auto;
   height: auto;
   background-size: cover;
@@ -543,8 +564,12 @@ html:not([data-splash="seen"]) .stage-frame {
 @media (max-width: 760px) {
   .bar {
     grid-template-columns: 1fr auto auto;
-    gap: 14px 24px;
+    gap: 14px clamp(14px, 6vw, 24px);
     padding-block: 18px;
+  }
+
+  .bar-mark {
+    width: clamp(108px, 34vw, 132px);
   }
 
   .bar-nav {
@@ -582,9 +607,34 @@ html:not([data-splash="seen"]) .stage-frame {
     display: none;
   }
 
+  .index-list {
+    padding-top: 32px;
+  }
+
+  .index-category + .index-category {
+    padding-top: 64px;
+  }
+
+  .index-category h2,
+  .index-project[data-heading] .index-title {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(26px, 8.8vw, 44px);
+    line-height: 1.05;
+    letter-spacing: 0;
+  }
+
+  .index-category h2 {
+    margin-bottom: 16px;
+  }
+
   .index-project {
     column-gap: 14px;
-    padding-block: 9px;
+    padding-block: 11px;
+  }
+
+  .index-title {
+    font-size: 19px;
   }
 
   .splash-inner {

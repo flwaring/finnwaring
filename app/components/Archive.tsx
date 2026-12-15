@@ -3,22 +3,27 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { useMountEffect } from "../hooks/useMountEffect";
-import { categories, frames, photoSrcSet, photoUrl, projects, type Project } from "../work";
+import { categories, photoSrcSet, photoUrl, projects, type Frame, type Project } from "../work";
+import { role } from "../settings";
 import { hideLabel, showLabel } from "./cursorLabel";
 import { Site } from "./Site";
 import { Stage } from "./Stage";
 
 const archivePath = "/archive";
 
-const photoPath = (place: number) => `${archivePath}#${frames[place].slug}`;
+const firstPhoto = projects[0].frames[0];
 
-const placeFromHash = () =>
-  frames.findIndex(({ slug }) => slug === window.location.hash.slice(1));
+const photoPath = ({ slug }: Frame) => `${archivePath}#${slug}`;
 
-const projectOf = (place: number) =>
-  projects.find(({ key }) => key === frames[place].project) ?? projects[0];
+const photoWithSlug = (wanted?: string) =>
+  projects.flatMap(({ frames }) => frames).find(({ slug }) => slug === wanted) ?? null;
 
-const rowId = ({ key }: Project) => `project-${key}`;
+const photoFromHash = () => photoWithSlug(window.location.hash.slice(1));
+
+const projectOf = (photo: Frame) =>
+  projects.find(({ frames }) => frames.includes(photo)) ?? projects[0];
+
+const rowId = ({ key }: Project) => `row-${key}`;
 
 const opensElsewhere = ({ metaKey, ctrlKey, shiftKey, altKey }: ReactMouseEvent) =>
   metaKey || ctrlKey || shiftKey || altKey;
@@ -30,58 +35,56 @@ function transition(update: () => void) {
 }
 
 export function Archive() {
-  const [openPhoto, setOpenPhoto] = useState<number | null>(null);
-  const [previewPhoto, setPreviewPhoto] = useState(projects[0].sequence[0]);
+  const [openPhoto, setOpenPhoto] = useState<Frame | null>(null);
+  const [preview, setPreview] = useState(firstPhoto);
   const [focusedProject, setFocusedProject] = useState<string | null>(null);
   const previewsRequested = useRef(false);
-
-  const preview = frames[previewPhoto];
 
   const requestPreviews = () => {
     if (previewsRequested.current) return;
     previewsRequested.current = true;
-    projects.forEach(({ sequence }) => {
-      new Image().src = photoUrl(frames[sequence[0]].slug, "-640");
+    projects.forEach(({ frames }) => {
+      new Image().src = photoUrl(frames[0], "-640");
     });
   };
 
-  const focusProject = ({ key, sequence }: Project) => {
+  const focusProject = ({ key, frames }: Project) => {
     setFocusedProject(key);
-    if (projectOf(previewPhoto).key !== key) setPreviewPhoto(sequence[0]);
+    if (projectOf(preview).key !== key) setPreview(frames[0]);
   };
 
-  const showPhoto = (place: number) => {
+  const showPhoto = (photo: Frame) => {
     hideLabel();
     flushSync(() => {
-      setPreviewPhoto(place);
+      setPreview(photo);
       setFocusedProject(null);
     });
     transition(() => {
-      flushSync(() => setOpenPhoto(place));
+      flushSync(() => setOpenPhoto(photo));
       window.scrollTo({ top: 0, behavior: "instant" });
     });
   };
 
   const showList = () => {
     const slug = document.querySelector<HTMLElement>(".stage-image")?.dataset.slug;
-    const place = frames.findIndex((frame) => frame.slug === slug);
+    const photo = photoWithSlug(slug) ?? firstPhoto;
     transition(() => {
       flushSync(() => setOpenPhoto(null));
       document
-        .getElementById(rowId(projectOf(place)))
+        .getElementById(rowId(projectOf(photo)))
         ?.scrollIntoView({ block: "center", behavior: "instant" });
     });
   };
 
-  const openProject = (place: number) => {
-    window.history.pushState(null, "", photoPath(place));
-    showPhoto(place);
+  const openProject = (photo: Frame) => {
+    window.history.pushState(null, "", photoPath(photo));
+    showPhoto(photo);
   };
 
-  const stepTo = (place: number) => {
-    window.history.replaceState(null, "", photoPath(place));
-    setPreviewPhoto(place);
-    setOpenPhoto(place);
+  const stepTo = (photo: Frame) => {
+    window.history.replaceState(null, "", photoPath(photo));
+    setPreview(photo);
+    setOpenPhoto(photo);
   };
 
   const backToList = () => {
@@ -94,7 +97,7 @@ export function Archive() {
     hideLabel();
     flushSync(() => {
       setOpenPhoto(null);
-      setPreviewPhoto(projects[0].sequence[0]);
+      setPreview(firstPhoto);
       setFocusedProject(null);
     });
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -102,13 +105,13 @@ export function Archive() {
 
   useMountEffect(() => {
     const followAddress = () => {
-      const place = placeFromHash();
-      if (place >= 0) showPhoto(place);
+      const photo = photoFromHash();
+      if (photo) showPhoto(photo);
       else if (document.querySelector(".stage-image")) showList();
     };
-    const linkedPhoto = placeFromHash();
-    if (linkedPhoto >= 0) {
-      setPreviewPhoto(linkedPhoto);
+    const linkedPhoto = photoFromHash();
+    if (linkedPhoto) {
+      setPreview(linkedPhoto);
       setOpenPhoto(linkedPhoto);
     }
     window.addEventListener("popstate", followAddress);
@@ -116,7 +119,7 @@ export function Archive() {
   });
 
   if (openPhoto !== null) {
-    const { key, sequence } = projectOf(openPhoto);
+    const { key, frames } = projectOf(openPhoto);
     return (
       <Site
         view="stage"
@@ -129,7 +132,12 @@ export function Archive() {
         }
       >
         <h1 className="visually-hidden">Archive, photographs by Finn Waring</h1>
-        <Stage key={key} sequence={sequence} index={openPhoto} onChange={stepTo} />
+        <Stage
+          key={key}
+          frames={frames}
+          position={frames.indexOf(openPhoto)}
+          onChange={(position) => stepTo(frames[position])}
+        />
       </Site>
     );
   }
@@ -139,7 +147,7 @@ export function Archive() {
       view="list"
       page="/archive"
       onArchive={startAgain}
-      aside={<p className="bar-role">Photographer, London</p>}
+      aside={<p className="bar-role">{role}</p>}
     >
       <h1 className="visually-hidden">Archive, photographs by Finn Waring</h1>
       <div className="index">
@@ -160,8 +168,9 @@ export function Archive() {
                   {entries.map((project) => (
                     <li key={project.key} id={rowId(project)}>
                       <a
-                        href={photoPath(project.sequence[0])}
+                        href={photoPath(project.frames[0])}
                         className="index-project"
+                        data-heading={namesItself || undefined}
                         data-dimmed={
                           (focusedProject !== null && focusedProject !== project.key) || undefined
                         }
@@ -173,15 +182,15 @@ export function Archive() {
                         onClick={(event) => {
                           if (opensElsewhere(event)) return;
                           event.preventDefault();
-                          openProject(project.sequence[0]);
+                          openProject(project.frames[0]);
                         }}
                       >
                         <span className="index-title">{project.title}</span>
                         <span>{project.detail}</span>
                         <span className="index-count">
-                          {project.sequence.length}
+                          {project.frames.length}
                           <span className="visually-hidden">
-                            {project.sequence.length === 1 ? " photograph" : " photographs"}
+                            {project.frames.length === 1 ? " photograph" : " photographs"}
                           </span>
                         </span>
                       </a>
@@ -195,7 +204,7 @@ export function Archive() {
         <div className="index-preview" aria-hidden="true">
           <img
             key={preview.slug}
-            src={photoUrl(preview.slug, "-640")}
+            src={photoUrl(preview, "-640")}
             srcSet={photoSrcSet(preview)}
             sizes="38vw"
             width={preview.width}
@@ -204,11 +213,11 @@ export function Archive() {
             loading="lazy"
             onPointerEnter={(event) => showLabel("View", event)}
             onPointerLeave={hideLabel}
-            onClick={() => openProject(previewPhoto)}
+            onClick={() => openProject(preview)}
             style={{
               aspectRatio: `${preview.width} / ${preview.height}`,
               viewTransitionName: "frame",
-              backgroundImage: `url("${photoUrl(preview.slug, "-640")}")`,
+              backgroundImage: `url("${photoUrl(preview, "-640")}")`,
             }}
           />
         </div>

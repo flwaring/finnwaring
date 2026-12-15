@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Site } from "../components/Site";
+import { email, emailLink, instagram, instagramLink, role, statement } from "../settings";
 
 export const metadata: Metadata = {
   title: "About, Finn Waring",
@@ -10,23 +11,21 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <Site view="text" page="/about" aside={<p className="bar-role">Photographer, London</p>}>
+    <Site view="text" page="/about" aside={<p className="bar-role">{role}</p>}>
       <div className="text-page">
         <h1 className="visually-hidden">About Finn Waring</h1>
         <p className="text-statement">
-          Finn Waring, a London based photographer, draws on his talents with lighting and movement
-          direction to create striking fashion imagery both in and out of the studio, and across
-          film and&nbsp;digital.
+          {statement}
         </p>
         <address className="text-links">
-          <a href="mailto:info@finnwaring.com?subject=Hello%20Finn">info@finnwaring.com</a>
+          <a href={emailLink}>{email}</a>
           <a
-            href="https://www.instagram.com/finnwaring/"
+            href={instagramLink}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Instagram, @finnwaring"
+            aria-label={`Instagram, @${instagram}`}
           >
-            @finnwaring
+            @{instagram}
           </a>
         </address>
       </div>

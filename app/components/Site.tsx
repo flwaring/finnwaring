@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useMountEffect } from "../hooks/useMountEffect";
+import { emailLink, instagramLink } from "../settings";
 import { cursorId, moveLabel } from "./cursorLabel";
 import { Wordmark } from "./Wordmark";
 
@@ -22,10 +23,10 @@ const pages = [
 ];
 
 const contacts = [
-  { label: "Mail", href: "mailto:info@finnwaring.com?subject=Hello%20Finn" },
+  { label: "Mail", href: emailLink },
   {
     label: "Instagram",
-    href: "https://www.instagram.com/finnwaring/",
+    href: instagramLink,
     target: "_blank",
     rel: "noopener noreferrer",
   },

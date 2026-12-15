@@ -2,13 +2,13 @@
 
 import { useRef, type CSSProperties } from "react";
 import { useMountEffect } from "../hooks/useMountEffect";
-import { describe, frames, photoSrcSet, photoUrl, type Frame } from "../work";
+import { describe, photoSrcSet, photoUrl, type Frame } from "../work";
 import { hideLabel, showLabel } from "./cursorLabel";
 
 type StageProps = {
-  sequence: number[];
-  index: number;
-  onChange: (index: number) => void;
+  frames: Frame[];
+  position: number;
+  onChange: (position: number) => void;
 };
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -17,22 +17,21 @@ const stageSizes = ({ width, height }: Frame) =>
   `min(94vw, calc((100vh - 180px) * ${(width / height).toFixed(3)}))`;
 
 function preload(frame: Frame) {
-  new Image().src = photoUrl(frame.slug, "-640");
+  new Image().src = photoUrl(frame, "-640");
   const image = new Image();
   image.decoding = "async";
   image.sizes = stageSizes(frame);
   image.srcset = photoSrcSet(frame);
 }
 
-export function Stage({ sequence, index, onChange }: StageProps) {
+export function Stage({ frames, position, onChange }: StageProps) {
   const swipeStart = useRef<number | null>(null);
   const previousButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  const frame = frames[index];
-  const position = sequence.indexOf(index);
+  const frame = frames[position];
   const neighbour = (step: number) =>
-    sequence[(position + step + sequence.length) % sequence.length];
+    (((position + step) % frames.length) + frames.length) % frames.length;
 
   const go = (step: number) => {
     onChange(neighbour(step));
@@ -86,10 +85,10 @@ export function Stage({ sequence, index, onChange }: StageProps) {
         }}
       >
         <img
-          key={frame.slug}
+          key={position}
           className="stage-image"
           data-slug={frame.slug}
-          src={photoUrl(frame.slug)}
+          src={photoUrl(frame)}
           srcSet={photoSrcSet(frame)}
           sizes={stageSizes(frame)}
           width={frame.width}
@@ -98,18 +97,18 @@ export function Stage({ sequence, index, onChange }: StageProps) {
           fetchPriority="high"
           style={{
             viewTransitionName: "frame",
-            backgroundImage: `url("${photoUrl(frame.slug, "-640")}")`,
+            backgroundImage: `url("${photoUrl(frame, "-640")}")`,
           }}
         />
         <figcaption className="caption" aria-live="polite">
           <span className="caption-title">{frame.title}</span>
           <span className="caption-detail">{frame.detail}</span>
           <span className="caption-count">
-            {pad(position + 1)} / {pad(sequence.length)}
+            {pad(position + 1)} / {pad(frames.length)}
           </span>
         </figcaption>
       </figure>
-      {sequence.length > 1 && (
+      {frames.length > 1 && (
         <>
           <button
             ref={previousButton}

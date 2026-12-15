@@ -1,4 +1,4 @@
-import work from "./work.json";
+import work from "./content/work.json";
 
 export type Category = {
   key: string;
@@ -6,8 +6,7 @@ export type Category = {
 };
 
 export type Frame = {
-  category: string;
-  project: string;
+  image: string;
   slug: string;
   title: string;
   detail: string;
@@ -20,24 +19,16 @@ export type Project = {
   category: string;
   title: string;
   detail: string;
-  sequence: number[];
+  frames: Frame[];
 };
 
-type WorkData = {
-  front: string[];
+type Work = {
+  home: Frame[];
   categories: Category[];
-  projects: {
-    category: string;
-    key: string;
-    title: string;
-    detail: string;
-    frames: { slug: string; width: number; height: number; title?: string }[];
-  }[];
+  projects: Project[];
 };
 
-const { front, categories, projects: projectData }: WorkData = work;
-
-export { categories };
+export const { home, categories, projects }: Work = work;
 
 const variants = [
   { suffix: "-640", edge: 640 },
@@ -45,38 +36,14 @@ const variants = [
   { suffix: "", edge: 2400 },
 ];
 
-export const photoUrl = (slug: string, suffix = "") => `/images/work/${slug}${suffix}.webp`;
+export const photoUrl = ({ image }: Frame, suffix = "") => `/images/work/${image}${suffix}.webp`;
 
-export const photoSrcSet = ({ slug, width, height }: Frame) =>
+export const photoSrcSet = (frame: Frame) =>
   variants
     .map(({ suffix, edge }) => {
-      const scale = Math.min(1, edge / Math.max(width, height));
-      return `${photoUrl(slug, suffix)} ${Math.round(width * scale)}w`;
+      const scale = Math.min(1, edge / Math.max(frame.width, frame.height));
+      return `${photoUrl(frame, suffix)} ${Math.round(frame.width * scale)}w`;
     })
     .join(", ");
-
-export const frames: Frame[] = projectData.flatMap((project) =>
-  project.frames.map((frame) => ({
-    category: project.category,
-    project: project.key,
-    slug: frame.slug,
-    title: frame.title ?? project.title,
-    detail: frame.title ? project.title : project.detail,
-    width: frame.width,
-    height: frame.height,
-  })),
-);
-
-export const projects: Project[] = projectData.map(({ key, category, title, detail }) => ({
-  key,
-  category,
-  title,
-  detail,
-  sequence: frames.flatMap((frame, position) => (frame.project === key ? [position] : [])),
-}));
-
-export const frontSequence = front.map((slug) =>
-  frames.findIndex((frame) => frame.slug === slug),
-);
 
 export const describe = ({ title, detail }: Frame) => [title, detail].filter(Boolean).join(", ");

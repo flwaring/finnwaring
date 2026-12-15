@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-
-const description =
-  "Finn Waring is a London based fashion and portrait photographer, working in and out of the studio, across film and digital.";
+import { description, shareImage } from "./settings";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.finnwaring.com"),
@@ -13,7 +11,7 @@ export const metadata: Metadata = {
     title: "Finn Waring, Photographer",
     description,
     type: "website",
-    images: [{ url: "/images/share.jpg", width: 1200, height: 630 }],
+    images: [{ url: shareImage, width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image" },
 };

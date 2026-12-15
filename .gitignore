@@ -40,6 +40,15 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# synced from sanity
+/app/content/
+/public/images/
+
+# sanity studio
+/studio/node_modules/
+/studio/dist/
+/studio/.sanity/
+
 # local tooling and docs
 .impeccable/
 *.md

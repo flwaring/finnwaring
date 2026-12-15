@@ -1,0 +1,25 @@
+{
+  "name": "finnwaring-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy"
+  },
+  "dependencies": {
+    "@sanity/icons": "5.4.1",
+    "@sanity/orderable-document-list": "3.0.2",
+    "@sanity/ui": "4.4.16",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "7.0.0",
+    "sanity-plugin-media": "7.1.1",
+    "styled-components": "6.7.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "typescript": "^5"
+  }
+}

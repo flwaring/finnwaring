@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { role } from "../settings";
 import { Wordmark } from "./Wordmark";
 
 export function Splash() {
@@ -21,7 +22,7 @@ export function Splash() {
     >
       <div className="splash-inner">
         <Wordmark className="splash-mark" />
-        <p className="splash-line">Photographer, London</p>
+        <p className="splash-line">{role}</p>
       </div>
     </div>
   );
