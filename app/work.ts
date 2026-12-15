@@ -38,6 +38,8 @@ const variants = [
 
 export const photoUrl = ({ image }: Frame, suffix = "") => `/images/work/${image}${suffix}.webp`;
 
+export const fallbackUrl = ({ image }: Frame) => `/images/work/${image}.jpg`;
+
 export const photoSrcSet = (frame: Frame) =>
   variants
     .map(({ suffix, edge }) => {

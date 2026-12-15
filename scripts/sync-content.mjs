@@ -19,6 +19,8 @@ const variants = [
   { suffix: "", edge: fullEdge, quality: 95 },
 ];
 
+const fallback = { edge: 1600, quality: 88 };
+
 const photoFields = `title, crop, hotspot, "asset": asset->{ _id, url, originalFilename, "size": metadata.dimensions{ width, height } }`;
 
 const query = `{
@@ -121,14 +123,15 @@ const downloads = new Map();
 function preparePhoto(photo) {
   const area = croppedArea(photo);
   const scale = Math.min(1, fullEdge / Math.max(area.width, area.height));
-  const resized = (edge, quality) =>
-    transformUrl(photo, { w: edge, h: edge, fit: "max", fm: "webp", q: quality });
+  const resized = (edge, quality, format = "webp") =>
+    transformUrl(photo, { w: edge, h: edge, fit: "max", fm: format, q: quality });
 
   const image = fingerprint(variants.map(({ edge, quality }) => resized(edge, quality)).join());
 
   variants.forEach(({ suffix, edge, quality }) => {
     downloads.set(`${image}${suffix}.webp`, resized(edge, quality));
   });
+  downloads.set(`${image}.jpg`, resized(fallback.edge, fallback.quality, "jpg"));
 
   return {
     image,

@@ -2,8 +2,9 @@
 
 import { useRef, type CSSProperties } from "react";
 import { useMountEffect } from "../hooks/useMountEffect";
-import { describe, photoSrcSet, photoUrl, type Frame } from "../work";
+import { describe, photoUrl, type Frame } from "../work";
 import { hideLabel, showLabel } from "./cursorLabel";
+import { Photo, preloadPhoto } from "./Photo";
 
 type StageProps = {
   frames: Frame[];
@@ -18,10 +19,7 @@ const stageSizes = ({ width, height }: Frame) =>
 
 function preload(frame: Frame) {
   new Image().src = photoUrl(frame, "-640");
-  const image = new Image();
-  image.decoding = "async";
-  image.sizes = stageSizes(frame);
-  image.srcset = photoSrcSet(frame);
+  preloadPhoto(frame, stageSizes(frame));
 }
 
 export function Stage({ frames, position, onChange }: StageProps) {
@@ -84,21 +82,14 @@ export function Stage({ frames, position, onChange }: StageProps) {
           document.documentElement.dataset.splash = "seen";
         }}
       >
-        <img
+        <Photo
           key={position}
+          frame={frame}
           className="stage-image"
           data-slug={frame.slug}
-          src={photoUrl(frame)}
-          srcSet={photoSrcSet(frame)}
           sizes={stageSizes(frame)}
-          width={frame.width}
-          height={frame.height}
           alt={`${describe(frame)}. Photograph by Finn Waring.`}
           fetchPriority="high"
-          style={{
-            viewTransitionName: "frame",
-            backgroundImage: `url("${photoUrl(frame, "-640")}")`,
-          }}
         />
         <figcaption className="caption" aria-live="polite">
           <span className="caption-title">{frame.title}</span>

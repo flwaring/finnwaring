@@ -3,9 +3,10 @@
 import { useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { useMountEffect } from "../hooks/useMountEffect";
-import { categories, photoSrcSet, photoUrl, projects, type Frame, type Project } from "../work";
+import { categories, photoUrl, projects, type Frame, type Project } from "../work";
 import { role } from "../settings";
 import { hideLabel, showLabel } from "./cursorLabel";
+import { Photo } from "./Photo";
 import { Site } from "./Site";
 import { Stage } from "./Stage";
 
@@ -202,23 +203,15 @@ export function Archive() {
           })}
         </div>
         <div className="index-preview" aria-hidden="true">
-          <img
+          <Photo
             key={preview.slug}
-            src={photoUrl(preview, "-640")}
-            srcSet={photoSrcSet(preview)}
+            frame={preview}
             sizes="38vw"
-            width={preview.width}
-            height={preview.height}
             alt=""
             loading="lazy"
             onPointerEnter={(event) => showLabel("View", event)}
             onPointerLeave={hideLabel}
             onClick={() => openProject(preview)}
-            style={{
-              aspectRatio: `${preview.width} / ${preview.height}`,
-              viewTransitionName: "frame",
-              backgroundImage: `url("${photoUrl(preview, "-640")}")`,
-            }}
           />
         </div>
       </div>

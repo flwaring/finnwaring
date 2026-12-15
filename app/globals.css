@@ -213,7 +213,6 @@ button:focus-visible {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: var(--ar);
   background-size: cover;
   user-select: none;
   -webkit-user-drag: none;
